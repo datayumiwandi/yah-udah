@@ -1,0 +1,52 @@
+name: Masscan Indo Fixed
+
+on:
+  workflow_dispatch: # Tombol manual untuk menjalankan workflow
+
+jobs:
+  scan-job:
+    runs-on: ubuntu-latest
+    
+    steps:
+      # 1. Checkout repository (Standar)
+      - uses: actions/checkout@v3
+
+      # 2. Install Masscan dan alat pendukung (Wajib)
+      - name: Install Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y masscan jq curl libpcap-dev
+
+      # 3. Download Target IP & Exclude List ke file fisik
+      #    Ini solusi agar tidak error saat dibaca oleh sudo
+      - name: Prepare Target Lists
+        run: |
+          echo "Downloading Indonesia IP ranges..."
+          curl -s https://raw.githubusercontent.com/ipverse/rir-ip/refs/heads/master/country/id/aggregated.json | jq -r '.subnets.ipv4[]' > targets.txt
+          
+          echo "Downloading Exclude list..."
+          curl -sSL "https://pastebin.com/raw/JtgbgepA" > exclude.txt
+          
+          echo "Preparation Done."
+          echo "Total Target Subnets:"
+          wc -l targets.txt
+
+      # 4. Jalankan Masscan
+      #    Rate diset 3000 sesuai permintaan agar lebih aman
+      - name: Run Masscan
+        run: |
+          echo "Starting Masscan with rate 3000..."
+          sudo masscan -p443,2053,2083,2087,2096,8443,8080,80,53 -iL targets.txt --excludefile exclude.txt --rate 3000 -oG hasil_scan.txt
+          
+          echo "Scan Finished!"
+          echo "Preview top 5 results:"
+          head -n 5 hasil_scan.txt
+
+      # 5. Upload Hasil Scan
+      #    File hasil_scan.txt akan muncul di tab 'Artifacts' setelah selesai
+      - name: Upload Scan Result
+        uses: actions/upload-artifact@v4
+        if: always() # Tetap upload meskipun scan belum selesai 100% atau di-cancel
+        with:
+          name: masscan-result
+          path: hasil_scan.txt
