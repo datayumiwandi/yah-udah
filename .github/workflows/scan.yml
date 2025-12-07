@@ -36,7 +36,7 @@ jobs:
       - name: Run Masscan
         run: |
           echo "Starting Masscan with rate 3000..."
-          sudo masscan -p443,2053,2083,2087,2096,8443,8080,80,53 -iL targets.txt --excludefile exclude.txt --rate 3000 -oG hasil_scan.txt
+          sudo masscan -p443,2053,2083,2087,2096,8443,8080,80,53 -iL targets.txt --excludefile exclude.txt --rate 30000 -oG hasil_scan.txt
           
           echo "Scan Finished!"
           echo "Preview top 5 results:"
